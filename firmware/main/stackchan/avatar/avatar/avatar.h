@@ -116,6 +116,11 @@ public:
         return _decorator_pool.create(std::move(decorator));
     }
 
+    Decorator* getDecorator(int id)
+    {
+        return _decorator_pool.get(id);
+    }
+
     bool removeDecorator(int id)
     {
         return _decorator_pool.destroy(id);

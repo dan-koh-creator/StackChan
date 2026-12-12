@@ -147,15 +147,13 @@ static void _stackchan_update_task(void* param)
     bool is_setup_done = false;
 
     while (1) {
-        vTaskDelay(pdMS_TO_TICKS(20));
+        // Face runs ~50 fps when idle and ~20 fps while the voice pipeline is busy. The extra
+        // wait used to sit inside the LVGL lock (100 ms, ~8 fps), which froze the face mid-speech.
+        vTaskDelay(pdMS_TO_TICKS(hal_bridge::is_xiaozhi_idle() ? 20 : 50));
 
         tools::update_reminders();
 
         LvglLockGuard lock;
-
-        if (!hal_bridge::is_xiaozhi_idle()) {
-            vTaskDelay(pdMS_TO_TICKS(100));
-        }
 
         GetStackChan().update();
 

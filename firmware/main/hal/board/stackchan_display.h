@@ -19,6 +19,8 @@ private:
     int idle_expression_modifier_id_    = -1;
     int blink_modifier_id_              = -1;
     bool is_sleeping_                   = false;
+    int emotion_decorator_id_           = -1;
+    void* emotion_decorator_ptr_        = nullptr;
     uint8_t idle_motion_level_          = 2;
 
     lv_obj_t* preview_image_                         = nullptr;

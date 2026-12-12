@@ -15,6 +15,7 @@
 #include <lvgl.h>
 #include <lvgl_theme.h>
 #include <stackchan/stackchan.h>
+#include <stackchan/avatar/decorators/decorators.h>
 #include <assets/lang_config.h>
 #include <hal/hal.h>
 
@@ -332,20 +333,61 @@ void StackChanAvatarDisplay::SetEmotion(const char* emotion)
 
     auto& avatar = stackchan.avatar();
 
+    // Drop the previous emotion's accent (heart, blush, sweat...) before showing the new one
+    // (pool ids are reused, so only remove the slot if it still holds our decorator)
+    if (emotion_decorator_id_ >= 0) {
+        if (avatar.getDecorator(emotion_decorator_id_) == emotion_decorator_ptr_) {
+            avatar.removeDecorator(emotion_decorator_id_);
+        }
+        emotion_decorator_id_  = -1;
+        emotion_decorator_ptr_ = nullptr;
+    }
+    auto add_accent = [&](std::unique_ptr<Decorator> decorator) {
+        emotion_decorator_ptr_ = decorator.get();
+        emotion_decorator_id_  = avatar.addDecorator(std::move(decorator));
+    };
+    const uint32_t accent_ms = 4000;
+
     // Map emotion string to stackchan::Emotion
-    if (strcmp(emotion, "neutral") == 0) {
+    // XiaoZhi emotion set: neutral happy laughing funny sad angry crying loving embarrassed surprised
+    // shocked thinking winking cool relaxed delicious kissy confident sleepy silly confused
+    auto is = [emotion](const char* name) { return strcmp(emotion, name) == 0; };
+
+    if (is("neutral")) {
         avatar.setEmotion(Emotion::Neutral);
-    } else if (strcmp(emotion, "happy") == 0) {
+    } else if (is("happy") || is("laughing") || is("funny") || is("relaxed")) {
         avatar.setEmotion(Emotion::Happy);
-    } else if (strcmp(emotion, "laughing") == 0) {
-        avatar.setEmotion(Emotion::Happy);
-    } else if (strcmp(emotion, "angry") == 0) {
+    } else if (is("angry")) {
         avatar.setEmotion(Emotion::Angry);
-    } else if (strcmp(emotion, "sad") == 0) {
+        add_accent(std::make_unique<AngryDecorator>(lv_screen_active(), accent_ms, 400));
+    } else if (is("sad")) {
         avatar.setEmotion(Emotion::Sad);
-    } else if (strcmp(emotion, "crying") == 0) {
+    } else if (is("crying")) {
         avatar.setEmotion(Emotion::Sad);
-    } else if (strcmp(emotion, "sleepy") == 0) {
+        add_accent(std::make_unique<SweatDecorator>(lv_screen_active(), accent_ms, 500));
+    } else if (is("loving") || is("kissy")) {
+        avatar.setEmotion(Emotion::Love);
+        add_accent(std::make_unique<HeartDecorator>(lv_screen_active(), accent_ms, 450));
+    } else if (is("embarrassed")) {
+        avatar.setEmotion(Emotion::Embarrassed);
+        add_accent(std::make_unique<ShyDecorator>(lv_screen_active(), accent_ms));
+    } else if (is("surprised")) {
+        avatar.setEmotion(Emotion::Surprised);
+    } else if (is("shocked")) {
+        avatar.setEmotion(Emotion::Surprised);
+        add_accent(std::make_unique<SweatDecorator>(lv_screen_active(), accent_ms, 500));
+    } else if (is("thinking")) {
+        avatar.setEmotion(Emotion::Thinking);
+    } else if (is("winking")) {
+        avatar.setEmotion(Emotion::Wink);
+    } else if (is("cool") || is("confident")) {
+        avatar.setEmotion(Emotion::Cool);
+    } else if (is("silly") || is("delicious")) {
+        avatar.setEmotion(Emotion::Silly);
+    } else if (is("confused")) {
+        avatar.setEmotion(Emotion::Confused);
+        add_accent(std::make_unique<SweatDecorator>(lv_screen_active(), accent_ms, 600));
+    } else if (is("sleepy")) {
         avatar.setEmotion(Emotion::Sleepy);
         avatar.setSpeech("Zzz…");
         is_sleeping_ = true;
@@ -364,7 +406,7 @@ void StackChanAvatarDisplay::SetEmotion(const char* emotion)
         auto& motion = GetStackChan().motion();
         motion.pitchServo().moveWithSpeed(0, 80);
 
-    } else if (strcmp(emotion, "doubtful") == 0) {
+    } else if (is("doubtful")) {
         avatar.setEmotion(Emotion::Doubt);
     } else {
         ESP_LOGW(TAG, "Unknown emotion: %s, using NEUTRAL", emotion);

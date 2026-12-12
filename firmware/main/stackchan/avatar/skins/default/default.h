@@ -6,6 +6,7 @@
 #pragma once
 #include "../../avatar/avatar.h"
 #include "../../avatar/elements/feature.h"
+#include "spring.h"
 #include <lvgl.h>
 #include <smooth_lvgl.hpp>
 #include <memory>
@@ -43,10 +44,32 @@ public:
     void setEmotion(const Emotion& emotion) override;
     void setVisible(bool visible) override;
     void setSize(int size) override;
+    void _update() override;
 
 private:
-    bool _is_left_eye    = false;
-    int _eyelid_offset_y = 0;
+    void render(bool force);
+
+    bool _is_left_eye = false;
+
+    // Animated state: setters move targets, _update() eases the rendered values toward them
+    Spring _gaze_x{0, 7.0f, 0.8f};
+    Spring _gaze_y{0, 7.0f, 0.8f};
+    Spring _lid{100, 14.0f, 1.0f};
+    Spring _rot{0, 4.0f, 0.7f};
+    Spring _scale{0, 5.0f, 0.55f};
+    FrameClock _clock;
+
+    // Emotion layer, added on top of whatever modifiers set
+    int _emo_size     = 0;
+    int _emo_offset_x = 0;
+    int _emo_offset_y = 0;
+
+    // Large rotation changes (e.g. into the happy "^" eye) happen behind a quick blink
+    bool _swap_pending     = false;
+    float _swap_rot_target = 0;
+
+    // Last values pushed to LVGL, to avoid redundant invalidation
+    int _r_x = 0x7fff, _r_y = 0x7fff, _r_size = -1, _r_lid = 0x7fff, _r_rot = 0x7fff;
 
     std::unique_ptr<uitk::lvgl_cpp::Container> _container;
     std::unique_ptr<uitk::lvgl_cpp::Container> _eye;
@@ -65,9 +88,26 @@ public:
     void setPosition(const uitk::Vector2i& position) override;
     void setWeight(int weight) override;
     void setRotation(int rotation) override;
+    void setEmotion(const Emotion& emotion) override;
     void setVisible(bool visible) override;
+    void _update() override;
 
 private:
+    void render(bool force);
+
+    Spring _pos_x{0, 6.0f, 0.9f};
+    Spring _pos_y{0, 6.0f, 0.9f};
+    Spring _open{0, 14.0f, 0.85f};
+    Spring _rot{0, 5.0f, 0.75f};
+    // Emotion layer
+    Spring _width_pct{100, 5.0f, 0.65f};
+    Spring _open_floor{0, 6.0f, 0.8f};
+    Spring _emo_rot{0, 4.0f, 0.75f};
+    Spring _emo_y{0, 5.0f, 0.8f};
+    FrameClock _clock;
+
+    int _r_x = 0x7fff, _r_y = 0x7fff, _r_w = -1, _r_h = -1, _r_radius = -1, _r_rot = 0x7fff;
+
     std::unique_ptr<uitk::lvgl_cpp::Container> _mouth;
 };
 

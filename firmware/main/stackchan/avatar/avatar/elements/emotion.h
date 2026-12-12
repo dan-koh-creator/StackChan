@@ -14,6 +14,15 @@ enum class Emotion {
     Sad,
     Doubt,
     Sleepy,
+    // Added for the expressive face; appended so existing values keep their numbers
+    Surprised,
+    Love,
+    Embarrassed,
+    Confused,
+    Thinking,
+    Wink,
+    Cool,
+    Silly,
 };
 
 }  // namespace stackchan::avatar

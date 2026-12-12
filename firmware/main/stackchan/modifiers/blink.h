@@ -22,7 +22,7 @@ public:
      * @param openIntervalMs 睁眼持续时间
      * @param closeIntervalMs 闭眼持续时间（瞬间）
      */
-    BlinkModifier(uint32_t destroyAfterMs = 0, uint32_t openIntervalMs = 5200, uint32_t closeIntervalMs = 200)
+    BlinkModifier(uint32_t destroyAfterMs = 0, uint32_t openIntervalMs = 5200, uint32_t closeIntervalMs = 120)
         : _open_interval_ms(openIntervalMs), _close_interval_ms(closeIntervalMs)
     {
         uint32_t now = GetHAL().millis();
@@ -80,13 +80,22 @@ public:
                 _left_eye_weight  = stackchan.avatar().leftEye().getWeight();
                 _right_eye_weight = stackchan.avatar().rightEye().getWeight();
 
-                apply_eye_weights(stackchan, 25, 25);
+                // Lids ease shut via the eye springs, so a full close reads as a real blink
+                apply_eye_weights(stackchan, 0, 0);
             } else {
                 // 闭眼 -> 睁眼
                 _state = State::OPEN;
                 // 睁眼时间可以加一点随机抖动，看起来更自然
-                uint32_t jitter  = Random::getInstance().getInt(0, 500);
-                _next_state_tick = now + _open_interval_ms + jitter;
+                // Wider, less mechanical rhythm, with an occasional double blink
+                auto& rnd = Random::getInstance();
+                if (!_in_double_blink && rnd.getInt(0, 100) < 15) {
+                    _in_double_blink = true;
+                    _next_state_tick = now + 160;
+                } else {
+                    _in_double_blink = false;
+                    uint32_t jitter  = rnd.getInt(0, 2400);
+                    _next_state_tick = now + _open_interval_ms - 1200 + jitter;
+                }
 
                 apply_eye_weights(stackchan, _left_eye_weight, _right_eye_weight);
             }
@@ -112,6 +121,7 @@ private:
     bool _needs_resync    = false;
     int _left_eye_weight  = 100;
     int _right_eye_weight = 100;
+    bool _in_double_blink = false;
 };
 
 }  // namespace stackchan
