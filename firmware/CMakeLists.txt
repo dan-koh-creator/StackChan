@@ -7,7 +7,9 @@ if(CMAKE_GENERATOR MATCHES "^Ninja")
     set(CMAKE_NINJA_FORCE_RESPONSE_FILE TRUE CACHE INTERNAL "Use Ninja response files")
 endif()
 
-set(PROJECT_VER "1.6.2")
+# "-face" suffix marks the custom build and stops the stock auto-update replacing it
+# (XiaoZhi skips OTA when it cannot parse the running version). Remove to re-enable OTA.
+set(PROJECT_VER "1.6.2-face")
 add_definitions(-DFIRMWARE_VERSION=\"${PROJECT_VER}\")
 
 # Add this line to disable the specific warning
